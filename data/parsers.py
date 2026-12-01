@@ -1,5 +1,8 @@
 import re
+import ipaddress
 from datetime import datetime
+
+YEAR = 2026
 
 ACCEPTED = re.compile(
     r"(?P<month>[A-Z][a-z]{2})\s+"        
@@ -50,24 +53,31 @@ SSH_PATTERNS = [
     (INVALID_USER,   "ssh_invalid_user",        "medium"),
     (ACCEPTED,       "ssh_accepted_login",      "low"),
 ]
-from datetime import datetime
 
-YEAR = 2026
-
-def build_stamp(month, day, time):
+def build_stamp(YEAR,month, day, time):
     text = f"{YEAR} {month} {day} {time}"
     try:
         d = datetime.strptime(text, "%Y %b %d %H:%M:%S")
     except ValueError:
         return None
     return d.strftime("%Y-%m-%dT%H:%M:%SZ")
+def check_ip(text):
+    try:
+        return str(ipaddress.ip_address(text))
+    except ValueError:
+        return None
 def parse_ssh_line(line):
     line = line.strip()
     for pattern, event_type, severity in SSH_PATTERNS:
         m = pattern.match(line)
         if m:
-            stamp = build_stamp(m.group("month"), m.group("day"), m.group("time"))
+            stamp = build_stamp(YEAR,m.group("month"),m.group("day"),m.group("time"))
             if stamp is None:
-                return None              
-            return {"date":stamp, "etype":event_type, "sev":severity}
-    return None                          
+                return None, "invalid date"
+            ip =check_ip(m.group("ip"))                    
+            if ip is None:
+                return None, "invalid IP"
+            return {"timestamp":stamp, "type":event_type, "severity":severity, "source":"ssh","ip":ipaddress,"status_code":None,"summary":f"{event_type} for {m.group('user')} for {ip}"
+             }, None
+    return None, "unknown format"
+                          

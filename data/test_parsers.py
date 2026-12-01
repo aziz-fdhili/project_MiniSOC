@@ -1,4 +1,5 @@
 from parsers import ACCEPTED, FAILED, INVALID_USER, FAILED_INVALID
+from parsers import check_ip
 
 patterns = {
     "accepted": ACCEPTED,
@@ -35,4 +36,20 @@ from parsers import parse_ssh_line
 print(parse_ssh_line("Nov 16 10:15:02 server sshd[1234]: Failed password for root from 203.0.113.5 port 52814 ssh2"))
 print(parse_ssh_line("Nov 16 10:20:45 server sshd[1301]: Accepted password for alice from 198.51.100.20 port 40122 ssh2"))
 print(parse_ssh_line("Feb 30 10:15:02 server sshd[1234]: Failed password for root from 203.0.113.5 port 52814 ssh2"))
-print(parse_ssh_line("hello"))    
+print(parse_ssh_line("hello"))  
+
+
+print(check_ip("203.0.113.5"))
+print(check_ip("999.1.1.1"))
+print(check_ip("abc"))  
+
+
+tests = [
+    ("good",     "Nov 16 10:15:02 server sshd[1234]: Failed password for root from 203.0.113.5 port 52814 ssh2"),
+    ("bad date", "Feb 30 10:15:02 server sshd[1234]: Failed password for root from 203.0.113.5 port 52814 ssh2"),
+    ("bad IP",   "Nov 16 10:15:02 server sshd[1234]: Failed password for root from 999.1.1.1 port 52814 ssh2"),
+    ("garbage",  "hello"),
+]
+for label, line in tests:
+    event, error = parse_ssh_line(line)
+    print(label, "->", event, "|", error)
