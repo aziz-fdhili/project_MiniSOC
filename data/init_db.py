@@ -6,6 +6,7 @@ with conn:
         CREATE TABLE IF NOT EXISTS imports (
             id           INTEGER PRIMARY KEY AUTOINCREMENT,
             file         TEXT    NOT NULL,
+            file_sha256  TEXT    NOT NULL,
             source       TEXT    NOT NULL CHECK (source IN ('ssh', 'http')),
             imported_at  TEXT    NOT NULL,
             accepted     INTEGER NOT NULL DEFAULT 0,

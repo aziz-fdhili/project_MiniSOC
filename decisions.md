@@ -29,6 +29,7 @@
 * Lignes invalides ou incomplètes : un échec de parsing n'interrompt pas l'import ; la ligne est rejetée, comptée avec son motif dans le bilan et tracée pour inspection.
 * Réimports et doublons : un événement identique (même source, horodatage, IP et ligne brute) n'est pas inséré deux fois ; le bilan indique le nombre de doublons ignorés ; l'historique n'est jamais écrasé en silence.
 * Export CSV : disponible pour les alertes et pour les événements filtrés. Encodage UTF-8 avec BOM (lecture correcte des accents dans Excel sous Windows), séparateur virgule, colonnes explicites, mêmes filtres et même période que l'écran. Protection contre l'injection de formules : préfixe d'une apostrophe pour les cellules commençant par `=`, `+`, `-`, `@`, une tabulation ou un retour chariot (recommandation OWASP). Limite connue : cette protection n'est pas universelle et peut perdre son effet dans Excel après réouverture et réenregistrement du fichier.
+* ssh log ligne"Connection reset by ....." est rejeté comme "unknown"
 
 ## 5. Sources et références consultées
 

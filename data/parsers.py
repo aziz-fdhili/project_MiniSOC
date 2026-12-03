@@ -1,6 +1,6 @@
 import re
 import ipaddress
-from datetime import datetime
+from datetime import datetime , timezone 
 
 YEAR = 2026
 
@@ -77,7 +77,59 @@ def parse_ssh_line(line):
             ip =check_ip(m.group("ip"))                    
             if ip is None:
                 return None, "invalid IP"
-            return {"timestamp":stamp, "type":event_type, "severity":severity, "source":"ssh","ip":ipaddress,"status_code":None,"summary":f"{event_type} for {m.group('user')} for {ip}"
-             }, None
+            return {"timestamp":stamp, "type":event_type, "severity":severity, "source":"ssh","ip":ip,"status_code":None,"summary":f"{event_type} for {m.group('user')} for {ip}","raw":line}, None
     return None, "unknown format"
+HTTP_LINE = re.compile(
+    r"(?P<ip>\S+) "                          
+    r"\S+ \S+ "                              
+    r"\[(?P<time>[^\]]+)\] "                 
+    r"\"(?P<method>\S+) (?P<path>\S+) [^\"]*\" "   
+    r"(?P<status>\d{3}) "                    
+    r"\S+ "                                  
+    r"\"[^\"]*\" "                           
+    r"\"[^\"]*\""                            
+)
+
+
+def build_http_stamp(text):
+    try:
+        d = datetime.strptime(text, "%d/%b/%Y:%H:%M:%S %z")
+    except ValueError:
+        return None
+    return d.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def classify_http(status):
+    if 200 <= status < 400:
+        return "http_request", "low"
+    if 400 <= status < 500:
+        return "http_client_error", "medium"
+    if 500 <= status < 600:
+        return "http_server_error", "medium"
+    return "http_request", "unknown"
+
+
+def parse_http_line(line):
+    line = line.strip()
+    m = HTTP_LINE.match(line)
+    if m is None:
+        return None, "unknown format"
+    stamp = build_http_stamp(m.group("time"))
+    if stamp is None:
+        return None, "invalid date"
+    ip = check_ip(m.group("ip"))
+    if ip is None:
+        return None, "invalid IP"
+    status = int(m.group("status"))
+    event_type, severity = classify_http(status)
+    return {
+        "timestamp": stamp,
+        "source": "http",
+        "ip": ip,
+        "type": event_type,
+        "severity": severity,
+        "status_code": status,
+        "summary": f"{m.group('method')} {m.group('path')} returned {status} for {ip}",
+        "raw": line,
+    }, None
                           

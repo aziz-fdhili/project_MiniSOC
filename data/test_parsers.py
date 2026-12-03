@@ -53,3 +53,6 @@ tests = [
 for label, line in tests:
     event, error = parse_ssh_line(line)
     print(label, "->", event, "|", error)
+from parsers import parse_ssh_line
+event, error = parse_ssh_line("Nov 16 10:15:02 server sshd[1234]: Failed password for root from 203.0.113.5 port 52814 ssh2")
+print(sorted(event.keys()))
